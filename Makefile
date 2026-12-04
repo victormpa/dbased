@@ -11,7 +11,7 @@ test:
 	poetry run pytest tests --cov=dbased --cov-report=term-missing
 
 docs:
-	poetry run mkdocs serve
+	poetry run mkdocs serve -a 0.0.0.0:8001
 
 migration:
 	poetry run alembic revision --autogenerate -m "$(m)"

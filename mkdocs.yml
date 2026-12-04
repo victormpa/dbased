@@ -1,0 +1,26 @@
+site_name: dbased
+repo_url: https://github.com/victormpa/dbased
+repo_name: victormpa/dbased
+
+theme:
+  name: material
+  features:
+    - navigation.instant   # the "Initializing search" SPA behavior
+    - navigation.expand    # expand sidebar sections by default
+    - navigation.top
+    - search.suggest
+    - content.code.copy    # copy button on code blocks
+
+markdown_extensions:
+  - pymdownx.highlight      # syntax-highlighted code blocks
+  - pymdownx.superfences
+  - admonition
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Collections: collections.md
+  - Admin: admin.md
+  - API:
+    - Authentication: api/auth.md
