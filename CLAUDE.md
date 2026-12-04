@@ -46,6 +46,10 @@ Startup flow, spread across `dbased/cli.py` → `dbased/server.py` → `dbased/d
 
 Annotate columns as `Mapped[datetime]` — `Base.type_annotation_map` maps that to `dbased.db.UTCDateTime`, which stores naive UTC in SQLite and returns UTC-aware values. Naive datetimes are rejected on write; use `dbased.db.utcnow()`.
 
+### Config
+
+App settings are class attributes on `Config` in `dbased/config.py`. Access them through the shared instance — `from dbased import config`, then `config.SESSION_CLEANUP_INTERVAL` — and add new settings to `Config` rather than as module constants.
+
 ### Migrations
 
 Schema changes always go through Alembic — never `Base.metadata.create_all()`.
