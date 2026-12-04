@@ -1,0 +1,33 @@
+[project]
+name = "dbased"
+version = "0.1.0"
+description = ""
+authors = [{ name = "victormpa", email = "victor.martins.dpaula@gmail.com" }]
+requires-python = ">=3.13"
+dependencies = ["click (>=8.5.1,<9.0.0)"]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "isort (>=9.0.2,<10.0.0)",
+    "black (>=26.10.1,<27.0.0)",
+    "flake8 (>=7.5.0,<8.0.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-cov (>=7.1.0,<8.0.0)",
+    "mkdocs (>=1.6.1,<2.0.0)",
+    "mkdocs-material (>=9.8.2,<10.0.0)",
+]
+
+[project.scripts]
+dbased = "dbased.cli:cli"
+
+[tool.black]
+line-length = 120
+target-version = ["py313"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
