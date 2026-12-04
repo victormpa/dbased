@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError, StatementError
 
 from dbased.db import DATABASE_FILENAME, SessionLocal, UTCDateTime, create_db_engine, get_session, migrate
 from dbased.ids import is_valid
-from dbased.models import User
+from dbased.models import Admin, User
 
 
 @pytest.fixture
@@ -30,6 +30,32 @@ def test_create_user(engine):
     assert is_valid(user.id)
     assert user.created_at is not None
     assert user.updated_at >= user.created_at
+
+
+def test_create_admin(engine):
+    with SessionLocal() as session:
+        admin = Admin(name="Root", email="root@example.com", password="hash")
+        session.add(admin)
+        session.commit()
+
+    with SessionLocal() as session:
+        loaded = session.get(Admin, admin.id)
+
+    assert is_valid(loaded.id)
+    assert loaded.created_at.tzinfo is UTC
+    assert loaded.updated_at >= loaded.created_at
+
+
+def test_admin_email_unique(engine):
+    with SessionLocal() as session:
+        session.add_all(
+            [
+                Admin(name="A", email="same@example.com", password="hash"),
+                Admin(name="B", email="same@example.com", password="hash"),
+            ]
+        )
+        with pytest.raises(IntegrityError):
+            session.commit()
 
 
 def test_update_bumps_updated_at(engine):

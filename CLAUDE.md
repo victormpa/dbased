@@ -13,7 +13,7 @@ The Makefile calls the tools directly, so run it inside the Poetry env (`poetry 
 - `poetry run make lint` — isort, black, flake8 over `dbased` and `tests` (line length 120)
 - `poetry run make test` — full pytest suite with coverage
 - `poetry run pytest tests/test_models.py::test_create_user` — a single test
-- `poetry run dbased serve [--host] [--port] [--data-directory DIR]` — run the server (database at `DIR/system.sqlite`, default `$cwd/data`)
+- `poetry run dbased serve [--host] [--port] [--data-directory DIR] [--console/--no-console]` — run the server (database at `DIR/system.sqlite`, default `$cwd/data`)
 - `poetry run make migration m="describe change"` — autogenerate an Alembic revision
 
 ## Architecture
@@ -23,6 +23,8 @@ Startup flow, spread across `dbased/cli.py` → `dbased/server.py` → `dbased/d
 1. `dbased serve` stores the resolved data directory on `app.state.data_dir` and calls `uvicorn.run(app, ...)` with the app **object** (not an import string), so `--reload` / multiple workers aren't supported.
 2. The FastAPI `lifespan` creates the engine (`create_db_engine`), runs `migrate()` (Alembic `upgrade head` on that engine's connection), then binds `SessionLocal`. `/ready` returns 503 until this finishes; `/healthy` is always 200.
 3. Routes get a session via `Depends(dbased.db.get_session)`.
+
+Routers are mounted by `include_routers()` in `dbased/server.py`. The admin console router (`dbased/routes/admin.py`, prefix `/_`) is only mounted when `config.CONSOLE_ENABLED` is true; that flag is read once, when the module is imported. Admins (`admins` / `admin_sessions`) are separate from users, with their own tokens (`POST /_/auth`, `get_current_admin`). Create one with `poetry run dbased admin create --name N --email E [--data-directory DIR]`.
 
 `default_data_dir()` in `dbased/db.py` is the single source for the `$cwd/data` default — the CLI, the lifespan, and `dbased/migrations/env.py` all use it. `env.py` uses the connection passed in `config.attributes["connection"]` when called from `migrate()`, and otherwise (alembic CLI) opens `$DBASED_DATA_DIR` or the default.
 

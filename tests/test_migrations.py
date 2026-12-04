@@ -30,7 +30,9 @@ def current_revision(engine):
 def test_migrate_upgrades_to_head(engine):
     migrate(engine)
 
-    assert {"users", "user_sessions", "alembic_version"} <= set(inspect(engine).get_table_names())
+    assert {"users", "user_sessions", "admins", "admin_sessions", "alembic_version"} <= set(
+        inspect(engine).get_table_names()
+    )
     assert current_revision(engine) == ScriptDirectory(str(MIGRATIONS_DIR)).get_current_head()
 
 
@@ -59,7 +61,7 @@ def test_downgrade_to_base(engine):
         config.attributes["connection"] = connection
         command.downgrade(config, "base")
 
-    assert not {"users", "user_sessions"} & set(inspect(engine).get_table_names())
+    assert not {"users", "user_sessions", "admins", "admin_sessions"} & set(inspect(engine).get_table_names())
     assert current_revision(engine) is None
 
 

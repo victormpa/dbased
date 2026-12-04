@@ -2,8 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response, status
 
+from dbased import config
 from dbased.db import SessionLocal, create_db_engine, default_data_dir, migrate
-from dbased.routes import auth
+from dbased.routes import admin, auth
 
 ready = False
 
@@ -21,8 +22,14 @@ async def lifespan(app: FastAPI):
     engine.dispose()
 
 
+def include_routers(app: FastAPI) -> None:
+    app.include_router(auth.router)
+    if config.CONSOLE_ENABLED:
+        app.include_router(admin.router)
+
+
 app = FastAPI(lifespan=lifespan)
-app.include_router(auth.router)
+include_routers(app)
 
 
 @app.get("/healthy")
