@@ -1,0 +1,25 @@
+---
+description: Material for MkDocs admonitions in the docs
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Admonitions
+
+Set side content apart with [Material admonitions](https://squidfunk.github.io/mkdocs-material/reference/admonitions/). `admonition` and `pymdownx.superfences` are already enabled. Collapsible blocks also need `pymdownx.details` in `mkdocs.yml`.
+
+## Syntax
+
+Start a block with `!!!`, a type, and an optional title. Indent the body by 4 spaces. The body is normal Markdown.
+
+```markdown
+!!! warning "Ids are short UUIDs"
+
+    Never use an auto-increment integer. Generate ids with `dbased.ids.new_id()`.
+```
+
+- Types: `note`, `abstract`, `info`, `tip`, `success`, `question`, `warning`, `failure`, `danger`, `bug`, `example`, `quote`. An unknown type renders as `note`.
+- Omit the title string to use the type as the title. `!!! note ""` hides the title and the icon. A hidden title does not work on a collapsible block.
+- Nest an admonition by indenting another `!!!` block inside the body.
+- `??? note` is collapsed. `???+ note` starts expanded. Both need `pymdownx.details`.
+- `inline` places the admonition to the left of the next block, and `inline end` places it to the right. Declare it before that block. On a narrow viewport it stretches to full width.

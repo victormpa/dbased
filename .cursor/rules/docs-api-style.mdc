@@ -1,0 +1,40 @@
+---
+description: How API reference pages show endpoint responses
+globs: docs/api/**/*.md
+alwaysApply: false
+---
+
+# API reference style
+
+Show every response an endpoint can return — success and errors — as one content tab set. The tab label is the status code alone (`201`, `409`, `422`). Syntax is in [Content tabs](docs-content-tabs.mdc).
+
+Put the request body in a plain code block, then open the tab set. One tab per status code. A JSON body goes in a `json` block; a code with no fixed body is a short sentence. A note that applies to one code stays inside that tab, after the body.
+
+```markdown
+```json
+{ "name": "posts", "type": "records" }
+```
+
+=== "201"
+
+    ```json
+    { "id": "kTBAfQ2mLc9sMDtP5efqJa", "name": "posts", "type": "records" }
+    ```
+
+    Fields are always returned sorted by name.
+
+=== "409"
+
+    ```json
+    {"detail": "collection name already exists"}
+    ```
+
+    This includes names that differ only in case.
+
+=== "422"
+
+    Invalid or reserved name, invalid type, or duplicate field names.
+```
+
+- Use the same status-code labels on every page so `content.tabs.link` keeps the selection.
+- Give each endpoint its own tab set. A later endpoint that shares some codes still lists the codes it returns.

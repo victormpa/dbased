@@ -1,0 +1,33 @@
+---
+description: Material for MkDocs annotations in the docs
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Annotations
+
+Mark a spot that expands Markdown on click with [Material annotations](https://squidfunk.github.io/mkdocs-material/reference/annotations/). `pymdownx.superfences` is already enabled. Before the first annotation, `mkdocs.yml` also needs:
+
+```yaml
+markdown_extensions:
+  - attr_list
+  - md_in_html
+```
+
+## Syntax
+
+Put `(1)` in the text, add `{ .annotate }` to the outermost block, and define the body in a numbered list immediately after that block. The list item is normal Markdown.
+
+```markdown
+A record id is a short UUID (1).
+{ .annotate }
+
+1.  22-character base57 string from `dbased.ids.new_id()`.
+```
+
+- Put `{ .annotate }` on the outermost block only. Nested elements share that list.
+- Nest an annotation by adding `{ .annotate }` to its list item and indenting a new list under it.
+- On an admonition, add the `annotate` modifier: `!!! note annotate "Title (1)"`. The list follows the admonition and covers the title and the body.
+- In a content tab, put `{ .annotate }` on that tab's block, not on the tab container. Each tab has its own list.
+- For a blockquote, list, or other element that rejects an attribute list, wrap it in `<div class="annotate" markdown>` and put the list after the `div`.
+- Annotations do not work inside data tables.

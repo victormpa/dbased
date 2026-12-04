@@ -1,0 +1,35 @@
+---
+description: Material for MkDocs Mermaid diagrams in the docs
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Diagrams
+
+Draw relationships with [Material diagrams](https://squidfunk.github.io/mkdocs-material/reference/diagrams/) (Mermaid). Before the first diagram, extend the existing `pymdownx.superfences` entry in `mkdocs.yml`. Do not add a second SuperFences entry.
+
+```yaml
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+```
+
+## Syntax
+
+Use a fenced block tagged `mermaid`.
+
+````markdown
+```mermaid
+graph LR
+  A[Request] --> B{Allowed?}
+  B -->|Yes| C[Record]
+  B -->|No| D[403]
+```
+````
+
+- Prefer `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, and `erDiagram`. Those pick up the theme fonts and colors.
+- Pie, Gantt, journey, git graph, and requirement diagrams still render, but they ignore the theme and do not fit a narrow viewport. Do not use them.
+- Write the diagram in [Mermaid](https://mermaid.js.org/) syntax for that type.

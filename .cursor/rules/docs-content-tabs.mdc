@@ -1,0 +1,41 @@
+---
+description: Material for MkDocs content tabs in the docs
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Content tabs
+
+Group alternatives (languages, clients, environments) with [Material content tabs](https://squidfunk.github.io/mkdocs-material/reference/content-tabs/). Before the first tab, `mkdocs.yml` needs `pymdownx.tabbed` next to the existing `pymdownx.superfences`:
+
+```yaml
+markdown_extensions:
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+```
+
+## Syntax
+
+A tab starts with `=== "Label"`. Indent every line of its body by 4 spaces. Consecutive `===` blocks are one tab set.
+
+```markdown
+=== "cURL"
+
+    ```bash
+    curl https://example.com/records
+    ```
+
+=== "Python"
+
+    ```python
+    import httpx
+
+    httpx.get("https://example.com/records")
+    ```
+```
+
+- Reuse the same labels across pages so a click can select every matching tab. That linking needs `content.tabs.link` under `theme.features`.
+- A tab that holds a single code block renders flush. Any other content in the tab gets horizontal padding.
+- Nest tabs inside an admonition, blockquote, or another tab by indenting the `===` lines with the parent. SuperFences is what allows that nesting.
+- Each tab gets an anchor on its own. Link to a tab with that anchor.
