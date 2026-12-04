@@ -1,8 +1,16 @@
+import pytest
 from click.testing import CliRunner
 from fastapi.testclient import TestClient
 
 from dbased.cli import cli
+from dbased.db import DATABASE_FILENAME
 from dbased.server import app
+
+
+@pytest.fixture
+def data_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(app.state, "data_dir", tmp_path, raising=False)
+    return tmp_path
 
 
 def test_healthy():
@@ -10,10 +18,11 @@ def test_healthy():
     assert response.status_code == 200
 
 
-def test_ready_after_lifespan():
+def test_ready_after_lifespan(data_dir):
     with TestClient(app) as client:
         response = client.get("/ready")
     assert response.status_code == 200
+    assert (data_dir / DATABASE_FILENAME).exists()
 
 
 def test_not_ready_without_lifespan():
@@ -21,11 +30,26 @@ def test_not_ready_without_lifespan():
     assert response.status_code == 503
 
 
-def test_server_command(monkeypatch):
+def test_server_command(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: calls.append((args, kwargs)))
+    monkeypatch.setattr(app.state, "data_dir", None, raising=False)
 
-    result = CliRunner().invoke(cli, ["server", "--host", "0.0.0.0", "--port", "9000"])
+    result = CliRunner().invoke(
+        cli, ["server", "--host", "0.0.0.0", "--port", "9000", "--data-directory", str(tmp_path / "db")]
+    )
 
     assert result.exit_code == 0
-    assert calls == [(("dbased.server:app",), {"host": "0.0.0.0", "port": 9000})]
+    assert calls == [((app,), {"host": "0.0.0.0", "port": 9000})]
+    assert app.state.data_dir == (tmp_path / "db").resolve()
+
+
+def test_server_command_default_data_directory(monkeypatch, tmp_path):
+    monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(app.state, "data_dir", None, raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(cli, ["server"])
+
+    assert result.exit_code == 0
+    assert app.state.data_dir == (tmp_path / "data").resolve()

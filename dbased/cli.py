@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import click
 
 
@@ -14,8 +16,18 @@ def init():
 @cli.command()
 @click.option("--host", default="127.0.0.1", show_default=True, help="Bind host.")
 @click.option("--port", default=8000, show_default=True, type=int, help="Bind port.")
-def server(host, port):
+@click.option(
+    "--data-directory",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=lambda: Path.cwd() / "data",
+    show_default="$cwd/data",
+    help="Directory holding the system.sqlite database.",
+)
+def server(host, port, data_directory):
     """Start the HTTP server."""
     import uvicorn
 
-    uvicorn.run("dbased.server:app", host=host, port=port)
+    from dbased.server import app
+
+    app.state.data_dir = data_directory.resolve()
+    uvicorn.run(app, host=host, port=port)
