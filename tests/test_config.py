@@ -10,9 +10,8 @@ def test_config_is_singleton():
     assert config is module_config
 
 
-def test_session_cleanup_interval():
-    assert config.SESSION_CLEANUP_INTERVAL == 3600
-    assert isinstance(config.SESSION_CLEANUP_INTERVAL, int)
+def test_session_cleanup_cron():
+    assert config.SESSION_CLEANUP_CRON == "0 * * * *"
 
 
 def test_console_enabled():

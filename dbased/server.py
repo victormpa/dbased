@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response, status
 
-from dbased import config
+from dbased import config, scheduler
 from dbased.db import SessionLocal, create_db_engine, default_data_dir, migrate
 from dbased.routes import admin, auth
+from dbased.tasks import sessions  # noqa: F401
 
 ready = False
 
@@ -16,9 +17,11 @@ async def lifespan(app: FastAPI):
     engine = create_db_engine(data_dir)
     migrate(engine)
     SessionLocal.configure(bind=engine)
+    task_handles = await scheduler.start()
     ready = True
     yield
     ready = False
+    await scheduler.stop(task_handles)
     engine.dispose()
 
 

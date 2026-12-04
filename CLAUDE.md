@@ -28,6 +28,12 @@ Routers are mounted by `include_routers()` in `dbased/server.py`. The admin cons
 
 `default_data_dir()` in `dbased/db.py` is the single source for the `$cwd/data` default — the CLI, the lifespan, and `dbased/migrations/env.py` all use it. `env.py` uses the connection passed in `config.attributes["connection"]` when called from `migrate()`, and otherwise (alembic CLI) opens `$DBASED_DATA_DIR` or the default.
 
+### Tasks
+
+`@task("name", "cron")` (`from dbased import task`) registers a function in `dbased.tasks.registry` and returns it unchanged. Like routers, a task only exists once its module is imported — `dbased/server.py` imports the internal ones (`dbased/tasks/sessions.py`). Cron expressions are evaluated in UTC.
+
+After migrating, the lifespan calls `scheduler.start()` (`dbased/scheduler.py`): `sync()` makes the `tasks` table match the registry (inserts, updates changed crons, deletes unregistered rows, marks interrupted `running` rows `failed`), then one asyncio loop per task sleeps until `next_execution` and calls `run_task()`, which records `running` → `waiting`/`failed`, `last_execution` and the next `next_execution`. A `next_execution` already in the past at startup runs once right away. Sync functions run in a thread; async ones are awaited.
+
 ### Adding a model
 
 1. Create `dbased/models/<name>.py` subclassing `dbased.db.Base`.
