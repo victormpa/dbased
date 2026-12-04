@@ -23,6 +23,11 @@ Startup flow, spread across `dbased/cli.py` → `dbased/server.py` → `dbased/d
 1. `dbased serve` stores the resolved data directory on `app.state.data_dir` and calls `uvicorn.run(app, ...)` with the app **object** (not an import string), so `--reload` / multiple workers aren't supported.
 2. The FastAPI `lifespan` creates the engine (`create_db_engine`), runs `migrate()` (Alembic `upgrade head` on that engine's connection), then binds `SessionLocal`. `/ready` returns 503 until this finishes; `/healthy` is always 200.
 3. Routes get a session via `Depends(dbased.db.get_session)`.
+4. It also opens `DIR/data.sqlite` (`create_data_engine`, bound to `DataSessionLocal`; routes use `Depends(get_data_session)`) and runs `records.sync()`, which creates any missing records table.
+
+### Records tables (`data.sqlite`)
+
+Each `records` collection has a table of the same name in `data.sqlite`, with `id`, `created_at` and `updated_at` columns plus one column per field. Its schema comes from the `collections` metadata, not Alembic. The DDL helpers are in `dbased/records.py`, and the collection routes in `dbased/routes/admin/collections.py` run them inside the same request as the system changes (`_save`). The data engine takes over `BEGIN` so DDL runs in a transaction and rolls back together with the request.
 
 Routers are mounted by `include_routers()` in `dbased/server.py`. The admin console router (`dbased/routes/admin/`, prefix `/_`; `__init__.py` includes the `auth.py` and `tasks.py` sub-routers) is only mounted when `config.CONSOLE_ENABLED` is true; that flag is read once, when the module is imported. Admins (`admins` / `admin_sessions`) are separate from users, with their own tokens (`POST /_/auth`, `get_current_admin`). Create one with `poetry run dbased admin create --name N --email E [--data-directory DIR]`.
 

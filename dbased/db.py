@@ -6,14 +6,17 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import DateTime, Engine, create_engine
+from sqlalchemy import DateTime, Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.types import TypeDecorator
 
 DATABASE_FILENAME = "system.sqlite"
+# Holds one table per `records` collection; its schema comes from the collections, not Alembic.
+DATA_DATABASE_FILENAME = "data.sqlite"
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
 SessionLocal = sessionmaker(expire_on_commit=False)
+DataSessionLocal = sessionmaker(expire_on_commit=False)
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +52,25 @@ def default_data_dir() -> Path:
     return Path.cwd() / "data"
 
 
-def create_db_engine(data_dir: Path) -> Engine:
+def create_db_engine(data_dir: Path, filename: str = DATABASE_FILENAME) -> Engine:
     data_dir.mkdir(parents=True, exist_ok=True)
-    return create_engine(f"sqlite:///{data_dir / DATABASE_FILENAME}")
+    return create_engine(f"sqlite:///{data_dir / filename}")
+
+
+def create_data_engine(data_dir: Path) -> Engine:
+    """Engine for `data.sqlite`, where DDL runs inside transactions."""
+    engine = create_db_engine(data_dir, DATA_DATABASE_FILENAME)
+
+    # Python's sqlite3 auto-commits DDL; take over BEGIN so CREATE/ALTER can be rolled back.
+    @event.listens_for(engine, "connect")
+    def do_connect(dbapi_connection, connection_record):
+        dbapi_connection.isolation_level = None
+
+    @event.listens_for(engine, "begin")
+    def do_begin(conn):
+        conn.exec_driver_sql("BEGIN")
+
+    return engine
 
 
 def migrate(engine: Engine) -> None:
@@ -79,4 +98,9 @@ def migrate(engine: Engine) -> None:
 
 def get_session() -> Iterator[Session]:
     with SessionLocal() as session:
+        yield session
+
+
+def get_data_session() -> Iterator[Session]:
+    with DataSessionLocal() as session:
         yield session
