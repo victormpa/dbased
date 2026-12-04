@@ -24,8 +24,9 @@ def test_create_list_get(client, admin_headers):
 
     assert response.status_code == 201
     created = response.json()
-    assert created.keys() == {"id", "name", "type", "description", "fields", "created_at", "updated_at"}
+    assert created.keys() == {"id", "name", "type", "description", "rules", "fields", "created_at", "updated_at"}
     assert created["name"] == "posts"
+    assert created["rules"] == ""
     assert created["type"] == "records"
     fields = by_name(created["fields"])
     assert fields["status"]["options"] == ["draft", "published"]
@@ -90,12 +91,15 @@ def test_patch_scalars_keeps_fields(client, admin_headers):
     created = create(client, admin_headers).json()
 
     response = client.patch(
-        f"/_/collections/{created['id']}", json={"description": "Updated", "type": "records"}, headers=admin_headers
+        f"/_/collections/{created['id']}",
+        json={"description": "Updated", "type": "records", "rules": "true"},
+        headers=admin_headers,
     )
 
     assert response.status_code == 200
     updated = response.json()
     assert updated["description"] == "Updated"
+    assert updated["rules"] == "true"
     assert updated["type"] == "records"
     assert updated["name"] == "posts"
     assert updated["fields"] == created["fields"]

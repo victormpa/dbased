@@ -4,7 +4,8 @@ from fastapi import FastAPI, Response, status
 
 from dbased import config, records, scheduler
 from dbased.db import DataSessionLocal, SessionLocal, create_data_engine, create_db_engine, default_data_dir, migrate
-from dbased.routes import admin, auth
+from dbased.routes import admin, auth, documents
+from dbased.routes import records as records_routes
 from dbased.tasks import sessions  # noqa: F401
 
 ready = False
@@ -33,6 +34,8 @@ async def lifespan(app: FastAPI):
 
 def include_routers(app: FastAPI) -> None:
     app.include_router(auth.router)
+    app.include_router(records_routes.router)
+    app.include_router(documents.router)
     if config.CONSOLE_ENABLED:
         app.include_router(admin.router)
 

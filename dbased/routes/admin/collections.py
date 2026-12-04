@@ -58,6 +58,7 @@ class CollectionCreate(BaseModel):
     name: Name
     type: CollectionType
     description: str = ""
+    rules: str = ""
     fields: list[FieldIn] = []
 
     @model_validator(mode="after")
@@ -74,6 +75,7 @@ class CollectionPut(BaseModel):
     name: Name
     type: CollectionType
     description: str = ""
+    rules: str = ""
     fields: list[FieldIn] = []
 
     @model_validator(mode="after")
@@ -102,6 +104,7 @@ class CollectionPatch(BaseModel):
     name: Name | None = None
     type: CollectionType | None = None
     description: str | None = None
+    rules: str | None = None
     # Created, or updated when they match an existing field by `id` or (ignoring case) by name.
     fields: list[FieldIn] | None = None
     remove: list[FieldRef] | None = Field(None, alias="fields-")
@@ -131,6 +134,7 @@ class CollectionOut(BaseModel):
     name: str
     type: CollectionType
     description: str
+    rules: str
     fields: list[FieldOut]
     created_at: datetime
     updated_at: datetime
@@ -196,6 +200,7 @@ def create_collection(
         name=payload.name,
         type=payload.type,
         description=payload.description,
+        rules=payload.rules,
         fields=[_new_field(f) for f in payload.fields],
     )
     db.add(collection)

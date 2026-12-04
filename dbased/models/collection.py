@@ -51,6 +51,8 @@ class Collection(Base):
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     type: Mapped[CollectionType] = mapped_column(_enum(CollectionType))
     description: Mapped[str] = mapped_column(Text, default="")
+    # Access rule expression; not interpreted yet (see `dbased.rules`).
+    rules: Mapped[str] = mapped_column(Text, default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 

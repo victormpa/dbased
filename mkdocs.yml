@@ -20,7 +20,12 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Collections: collections.md
   - Admin: admin.md
+  - Collections:
+    - Overview: collections/index.md
+    - Records: collections/records.md
+    - Documents: collections/documents.md
   - API:
     - Authentication: api/auth.md
+    - Collections: api/collections.md
+
