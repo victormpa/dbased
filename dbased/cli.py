@@ -2,6 +2,8 @@ from pathlib import Path
 
 import click
 
+from dbased.db import default_data_dir
+
 
 @click.group()
 def cli():
@@ -19,11 +21,11 @@ def init():
 @click.option(
     "--data-directory",
     type=click.Path(file_okay=False, path_type=Path),
-    default=lambda: Path.cwd() / "data",
+    default=default_data_dir,
     show_default="$cwd/data",
     help="Directory holding the system.sqlite database.",
 )
-def server(host, port, data_directory):
+def serve(host, port, data_directory):
     """Start the HTTP server."""
     import uvicorn
 

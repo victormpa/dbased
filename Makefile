@@ -1,6 +1,6 @@
 
 
-.PHONY: lint test docs
+.PHONY: lint test docs migration
 
 lint:
 	isort dbased tests
@@ -12,3 +12,6 @@ test:
 
 docs:
 	poetry run mkdocs serve
+
+migration:
+	poetry run alembic revision --autogenerate -m "$(m)"

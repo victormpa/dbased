@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from sqlalchemy.exc import IntegrityError, StatementError
 
-from dbased.db import DATABASE_FILENAME, SessionLocal, UTCDateTime, create_db_engine, get_session, init_db
+from dbased.db import DATABASE_FILENAME, SessionLocal, UTCDateTime, create_db_engine, get_session, migrate
 from dbased.ids import is_valid
 from dbased.models import User
 
@@ -11,7 +11,8 @@ from dbased.models import User
 @pytest.fixture
 def engine(tmp_path):
     engine = create_db_engine(tmp_path / "data")
-    init_db(engine)
+    migrate(engine)
+    SessionLocal.configure(bind=engine)
     yield engine
     engine.dispose()
 

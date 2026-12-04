@@ -1,9 +1,10 @@
 import pytest
 from click.testing import CliRunner
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 
 from dbased.cli import cli
-from dbased.db import DATABASE_FILENAME
+from dbased.db import DATABASE_FILENAME, create_db_engine
 from dbased.server import app
 
 
@@ -24,19 +25,23 @@ def test_ready_after_lifespan(data_dir):
     assert response.status_code == 200
     assert (data_dir / DATABASE_FILENAME).exists()
 
+    engine = create_db_engine(data_dir)
+    assert "users" in inspect(engine).get_table_names()
+    engine.dispose()
+
 
 def test_not_ready_without_lifespan():
     response = TestClient(app).get("/ready")
     assert response.status_code == 503
 
 
-def test_server_command(monkeypatch, tmp_path):
+def test_serve_command(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: calls.append((args, kwargs)))
     monkeypatch.setattr(app.state, "data_dir", None, raising=False)
 
     result = CliRunner().invoke(
-        cli, ["server", "--host", "0.0.0.0", "--port", "9000", "--data-directory", str(tmp_path / "db")]
+        cli, ["serve", "--host", "0.0.0.0", "--port", "9000", "--data-directory", str(tmp_path / "db")]
     )
 
     assert result.exit_code == 0
@@ -44,12 +49,12 @@ def test_server_command(monkeypatch, tmp_path):
     assert app.state.data_dir == (tmp_path / "db").resolve()
 
 
-def test_server_command_default_data_directory(monkeypatch, tmp_path):
+def test_serve_command_default_data_directory(monkeypatch, tmp_path):
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: None)
     monkeypatch.setattr(app.state, "data_dir", None, raising=False)
     monkeypatch.chdir(tmp_path)
 
-    result = CliRunner().invoke(cli, ["server"])
+    result = CliRunner().invoke(cli, ["serve"])
 
     assert result.exit_code == 0
     assert app.state.data_dir == (tmp_path / "data").resolve()
