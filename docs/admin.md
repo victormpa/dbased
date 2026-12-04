@@ -88,6 +88,102 @@ curl -X POST localhost:8000/_/auth \
 
 The console's home page. It currently returns a placeholder HTML page; the console UI will be served from here later.
 
+### Collections
+
+Collections define user schemas: a named set of typed fields. Every collection endpoint requires an admin token.
+
+A collection has a `name`, a `type` (`records` or `documents`), a `description` and a list of `fields`. Each field has a `name`, a `type` (`string`, `number`, `boolean`, `date` or `enum`), a `description` and `options`. `options` lists the allowed values of an `enum` field. It is required and must be non-empty with unique values when `type` is `enum`, and must be omitted or `null` for every other type.
+
+Collection and field names must be identifiers (`^[A-Za-z_][A-Za-z0-9_]*$`, at most 64 characters), because they will become table and column names. Collection names are unique, and field names are unique within a collection.
+
+#### `POST /_/collections`
+
+Creates a collection along with its fields.
+
+```json
+{
+  "name": "posts",
+  "type": "records",
+  "description": "Blog posts",
+  "fields": [
+    { "name": "title", "type": "string" },
+    { "name": "status", "type": "enum", "options": ["draft", "published"] }
+  ]
+}
+```
+
+Response `201`:
+
+```json
+{
+  "id": "kTBAfQ2mLc9sMDtP5efqJa",
+  "name": "posts",
+  "type": "records",
+  "description": "Blog posts",
+  "fields": [
+    {
+      "id": "a8NAszmgo6HbFZCfDe994a",
+      "name": "status",
+      "type": "enum",
+      "description": "",
+      "options": ["draft", "published"],
+      "created_at": "2026-12-03T23:50:00.000000Z",
+      "updated_at": "2026-12-03T23:50:00.000000Z"
+    },
+    {
+      "id": "5UtwfbwDBw6jhzBohyotEE",
+      "name": "title",
+      "type": "string",
+      "description": "",
+      "options": null,
+      "created_at": "2026-12-03T23:50:00.000000Z",
+      "updated_at": "2026-12-03T23:50:00.000000Z"
+    }
+  ],
+  "created_at": "2026-12-03T23:50:00.000000Z",
+  "updated_at": "2026-12-03T23:50:00.000000Z"
+}
+```
+
+Fields are always returned sorted by name.
+
+Errors:
+
+- `409` `{"detail": "collection name already exists"}`
+- `422` — invalid name or type, invalid `options`, or duplicate field names.
+
+#### `GET /_/collections`
+
+Lists every collection with its fields, sorted by name.
+
+#### `GET /_/collections/{collection_id}`
+
+Returns one collection, or `404` `{"detail": "collection not found"}`.
+
+#### `PATCH /_/collections/{collection_id}`
+
+Updates only the attributes you send. The attributes can't be set to `null`. When you send `fields`, it replaces the whole list:
+
+- An item with an `id` updates that existing field.
+- An item without an `id` creates a new field.
+- Existing fields left out of the list are deleted.
+
+```json
+{
+  "description": "Posts on the blog",
+  "fields": [
+    { "id": "5UtwfbwDBw6jhzBohyotEE", "name": "headline", "type": "string" },
+    { "name": "published", "type": "boolean" }
+  ]
+}
+```
+
+Returns the updated collection. Changing `fields` also bumps the collection's `updated_at`. Errors are the same as for `POST`, plus `404` for an unknown collection, and `422` when a field `id` doesn't belong to this collection.
+
+#### `DELETE /_/collections/{collection_id}`
+
+Deletes the collection and its fields. Returns `204`, or `404` if the collection doesn't exist.
+
 ## Tokens
 
 Admin tokens work like user tokens but are kept apart from them:
@@ -104,7 +200,7 @@ Authorization: Bearer <access_token>
 
 ## Protecting new console routes
 
-Add routes to the router in `dbased/routes/admin.py` and require an admin with the `get_current_admin` dependency from `dbased/auth.py`:
+Add a module to the `dbased/routes/admin/` package, include its router from `dbased/routes/admin/__init__.py`, and require an admin on each route with the `get_current_admin` dependency from `dbased/auth.py`:
 
 ```python
 from typing import Annotated
@@ -128,5 +224,7 @@ Requests without a valid token get `401` with `WWW-Authenticate: Bearer`. This i
 | ---------------- | --------------------------------------------------------------------------------------------------------- |
 | `admins`         | `id`, `name`, `email` (unique), `password` (argon2 hash), `created_at`, `updated_at`                      |
 | `admin_sessions` | `id`, `admin_id` → `admins.id`, `hash` (SHA-256 of the token, unique), `expires_at`, `active`             |
+| `collections`       | `id`, `name` (unique), `type` (`records`/`documents`), `description`, `created_at`, `updated_at` |
+| `collection_fields` | `id`, `collection_id` → `collections.id`, `name` (unique per collection), `type`, `description`, `options` (JSON, enum values), `created_at`, `updated_at` |
 
 All ids are short UUIDs and all timestamps are UTC, as everywhere else in dbased.

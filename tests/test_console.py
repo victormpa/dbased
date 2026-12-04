@@ -12,16 +12,9 @@ from dbased.auth import get_current_admin, hash_password, hash_token
 from dbased.cli import cli
 from dbased.db import SessionLocal, create_db_engine, utcnow
 from dbased.models import Admin, AdminSession
-from dbased.server import app, include_routers
+from dbased.server import include_routers
 
 PASSWORD = "correct horse battery"
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(app.state, "data_dir", tmp_path, raising=False)
-    with TestClient(app) as client:
-        yield client
 
 
 def add_admin(email="root@example.com", password=PASSWORD):

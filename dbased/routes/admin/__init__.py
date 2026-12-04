@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from dbased.routes.admin import auth, tasks
+from dbased.routes.admin import auth, collections, tasks
 
 router = APIRouter(prefix="/_")
 
@@ -13,4 +13,5 @@ def console():
 
 
 router.include_router(auth.router)
+router.include_router(collections.router)
 router.include_router(tasks.router)
