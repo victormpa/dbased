@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, status
 
 from dbased.db import SessionLocal, create_db_engine, default_data_dir, migrate
+from dbased.routes import auth
 
 ready = False
 
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(auth.router)
 
 
 @app.get("/healthy")

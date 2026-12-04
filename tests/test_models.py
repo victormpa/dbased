@@ -23,7 +23,7 @@ def test_database_file_created(tmp_path, engine):
 
 def test_create_user(engine):
     with SessionLocal() as session:
-        user = User(name="Ada", email="ada@example.com")
+        user = User(name="Ada", email="ada@example.com", password="hash")
         session.add(user)
         session.commit()
 
@@ -34,7 +34,7 @@ def test_create_user(engine):
 
 def test_update_bumps_updated_at(engine):
     with SessionLocal() as session:
-        user = User(name="Ada", email="ada@example.com")
+        user = User(name="Ada", email="ada@example.com", password="hash")
         session.add(user)
         session.commit()
         created_at = user.created_at
@@ -48,7 +48,12 @@ def test_update_bumps_updated_at(engine):
 
 def test_email_unique(engine):
     with SessionLocal() as session:
-        session.add_all([User(name="A", email="same@example.com"), User(name="B", email="same@example.com")])
+        session.add_all(
+            [
+                User(name="A", email="same@example.com", password="hash"),
+                User(name="B", email="same@example.com", password="hash"),
+            ]
+        )
         with pytest.raises(IntegrityError):
             session.commit()
 
@@ -60,7 +65,7 @@ def test_get_session(engine):
 
 def test_timestamps_are_utc_aware_after_reload(engine):
     with SessionLocal() as session:
-        user = User(name="Ada", email="ada@example.com")
+        user = User(name="Ada", email="ada@example.com", password="hash")
         session.add(user)
         session.commit()
 
@@ -75,7 +80,7 @@ def test_timestamps_are_utc_aware_after_reload(engine):
 def test_aware_datetimes_are_normalized_to_utc(engine):
     local = datetime(2026, 1, 1, 12, tzinfo=timezone(timedelta(hours=-3)))
     with SessionLocal() as session:
-        user = User(name="Ada", email="ada@example.com", created_at=local)
+        user = User(name="Ada", email="ada@example.com", password="hash", created_at=local)
         session.add(user)
         session.commit()
 
@@ -85,7 +90,7 @@ def test_aware_datetimes_are_normalized_to_utc(engine):
 
 def test_naive_datetimes_are_rejected(engine):
     with SessionLocal() as session:
-        session.add(User(name="Ada", email="ada@example.com", created_at=datetime(2026, 1, 1)))
+        session.add(User(name="Ada", email="ada@example.com", password="hash", created_at=datetime(2026, 1, 1)))
         with pytest.raises(StatementError):
             session.commit()
 

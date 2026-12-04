@@ -1,23 +1,40 @@
-# dbased
+# CLAUDE.md
 
-Python 3.13 project managed with Poetry: a FastAPI server (`dbased serve`) backed by SQLAlchemy + SQLite, plus a Flutter web console in `console/`.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Layout
+## Overview
 
-- `dbased/cli.py` — Click CLI (`dbased serve --host --port --data-directory`)
-- `dbased/server.py` — FastAPI app; lifespan opens the database
-- `dbased/db.py` — SQLAlchemy `Base`, engine (`<data-directory>/system.sqlite`, default `$cwd/data`), `migrate()`, `SessionLocal`, `get_session`
-- `dbased/migrations/` — Alembic environment and revisions (`versions/`); `alembic.ini` at repo root
-- `dbased/models/` — ORM models, one module per model (`user.py`), re-exported from `dbased/models/__init__.py`
-- `dbased/ids.py` — short UUID helpers
+`dbased` is a Python (>=3.13, Poetry) FastAPI server backed by SQLAlchemy 2 + SQLite with Alembic migrations, plus a Flutter web console in `console/` (still the default Flutter template).
 
 ## Commands
 
-- `make lint` — isort, black, flake8 (line length 120)
-- `make test` — pytest with coverage
-- `make migration m="describe change"` — autogenerate an Alembic revision
+The Makefile calls the tools directly, so run it inside the Poetry env (`poetry run make ...` or an activated venv).
 
-## IDs are always short UUIDs
+- `poetry run make lint` — isort, black, flake8 over `dbased` and `tests` (line length 120)
+- `poetry run make test` — full pytest suite with coverage
+- `poetry run pytest tests/test_models.py::test_create_user` — a single test
+- `poetry run dbased serve [--host] [--port] [--data-directory DIR]` — run the server (database at `DIR/system.sqlite`, default `$cwd/data`)
+- `poetry run make migration m="describe change"` — autogenerate an Alembic revision
+
+## Architecture
+
+Startup flow, spread across `dbased/cli.py` → `dbased/server.py` → `dbased/db.py`:
+
+1. `dbased serve` stores the resolved data directory on `app.state.data_dir` and calls `uvicorn.run(app, ...)` with the app **object** (not an import string), so `--reload` / multiple workers aren't supported.
+2. The FastAPI `lifespan` creates the engine (`create_db_engine`), runs `migrate()` (Alembic `upgrade head` on that engine's connection), then binds `SessionLocal`. `/ready` returns 503 until this finishes; `/healthy` is always 200.
+3. Routes get a session via `Depends(dbased.db.get_session)`.
+
+`default_data_dir()` in `dbased/db.py` is the single source for the `$cwd/data` default — the CLI, the lifespan, and `dbased/migrations/env.py` all use it. `env.py` uses the connection passed in `config.attributes["connection"]` when called from `migrate()`, and otherwise (alembic CLI) opens `$DBASED_DATA_DIR` or the default.
+
+### Adding a model
+
+1. Create `dbased/models/<name>.py` subclassing `dbased.db.Base`.
+2. Re-export it from `dbased/models/__init__.py` — `env.py` imports `dbased.models` to populate `Base.metadata`, so an unexported model is invisible to autogenerate.
+3. Run `poetry run make migration m="..."` and review the file in `dbased/migrations/versions/`.
+
+## Conventions
+
+### IDs are always short UUIDs
 
 **Every id is a short UUID — never an auto-increment integer.** Short UUIDs are 22-char base57 strings produced by `dbased.ids.new_id()`.
 
@@ -25,14 +42,18 @@ Python 3.13 project managed with Poetry: a FastAPI server (`dbased serve`) backe
 - Foreign keys: `String(LENGTH)` referencing the other table's `id`
 - Validate ids from outside input with `dbased.ids.is_valid()`; convert with `encode()` / `decode()`
 
-## Datetimes are always timezone-aware UTC
+### Datetimes are always timezone-aware UTC
 
 Annotate columns as `Mapped[datetime]` — `Base.type_annotation_map` maps that to `dbased.db.UTCDateTime`, which stores naive UTC in SQLite and returns UTC-aware values. Naive datetimes are rejected on write; use `dbased.db.utcnow()`.
 
-## Migrations
+### Migrations
 
 Schema changes always go through Alembic — never `Base.metadata.create_all()`.
 
-- After changing a model, run `make migration m="..."` and review the file in `dbased/migrations/versions/`. It diffs against the database in `$DBASED_DATA_DIR` (default `$cwd/data`), which must be at head.
-- `dbased serve` runs `dbased.db.migrate()` (upgrade to head) on startup.
+- `make migration` diffs against the database in `$DBASED_DATA_DIR` (default `$cwd/data`), which must already be at head. Generated files are formatted by isort/black post-write hooks (`alembic.ini`) and use batch mode for SQLite `ALTER`s.
 - `tests/test_migrations.py` fails if models and migrations drift apart.
+
+## Testing notes
+
+- `dbased.server.app` is a module-level global. Tests that run the lifespan (`with TestClient(app)`) must point `app.state.data_dir` at `tmp_path` via `monkeypatch`, or they'll create `./data/system.sqlite`. `TestClient(app)` without `with` skips the lifespan.
+- Model tests build their schema with `migrate(engine)` + `SessionLocal.configure(bind=engine)` on a `tmp_path` engine, so they exercise the real migrations.
