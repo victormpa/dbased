@@ -72,7 +72,7 @@ def create_admin(name, email, password, data_directory):
     from dbased.auth import hash_password
     from dbased.db import SessionLocal, create_db_engine, migrate
     from dbased.models import Admin
-    from dbased.routes.admin import AdminCreate
+    from dbased.routes.admin.auth import AdminCreate
 
     try:
         payload = AdminCreate(name=name, email=email, password=password)

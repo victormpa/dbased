@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,7 +10,7 @@ from dbased.db import get_session
 from dbased.models import Admin
 from dbased.routes.auth import Email, LoginRequest, TokenOut
 
-router = APIRouter(prefix="/_")
+router = APIRouter()
 
 
 class AdminCreate(BaseModel):
@@ -19,12 +18,6 @@ class AdminCreate(BaseModel):
     email: Email
     # Upper bound keeps attackers from making the server hash huge inputs.
     password: str = Field(min_length=8, max_length=1024)
-
-
-@router.get("/", response_class=HTMLResponse)
-def console():
-    # Placeholder until the console UI is served from here.
-    return "<!doctype html><title>dbased console</title>"
 
 
 @router.post("/auth", response_model=TokenOut)

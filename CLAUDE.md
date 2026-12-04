@@ -24,7 +24,7 @@ Startup flow, spread across `dbased/cli.py` → `dbased/server.py` → `dbased/d
 2. The FastAPI `lifespan` creates the engine (`create_db_engine`), runs `migrate()` (Alembic `upgrade head` on that engine's connection), then binds `SessionLocal`. `/ready` returns 503 until this finishes; `/healthy` is always 200.
 3. Routes get a session via `Depends(dbased.db.get_session)`.
 
-Routers are mounted by `include_routers()` in `dbased/server.py`. The admin console router (`dbased/routes/admin.py`, prefix `/_`) is only mounted when `config.CONSOLE_ENABLED` is true; that flag is read once, when the module is imported. Admins (`admins` / `admin_sessions`) are separate from users, with their own tokens (`POST /_/auth`, `get_current_admin`). Create one with `poetry run dbased admin create --name N --email E [--data-directory DIR]`.
+Routers are mounted by `include_routers()` in `dbased/server.py`. The admin console router (`dbased/routes/admin/`, prefix `/_`; `__init__.py` includes the `auth.py` and `tasks.py` sub-routers) is only mounted when `config.CONSOLE_ENABLED` is true; that flag is read once, when the module is imported. Admins (`admins` / `admin_sessions`) are separate from users, with their own tokens (`POST /_/auth`, `get_current_admin`). Create one with `poetry run dbased admin create --name N --email E [--data-directory DIR]`.
 
 `default_data_dir()` in `dbased/db.py` is the single source for the `$cwd/data` default — the CLI, the lifespan, and `dbased/migrations/env.py` all use it. `env.py` uses the connection passed in `config.attributes["connection"]` when called from `migrate()`, and otherwise (alembic CLI) opens `$DBASED_DATA_DIR` or the default.
 

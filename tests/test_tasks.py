@@ -11,7 +11,7 @@ from dbased.db import SessionLocal, create_db_engine, migrate, utcnow
 from dbased.models import Admin, AdminSession, Task, TaskStatus, User, UserSession
 from dbased.server import app
 from dbased.tasks import RegisteredTask
-from dbased.tasks.sessions import cleanup_sessions
+from dbased.tasks.sessions import cleanup_admin_sessions, cleanup_sessions
 
 
 @pytest.fixture
@@ -209,7 +209,8 @@ def test_loop_runs_missed_task_immediately(registry, engine, caplog):
     assert get_row("ping").status == TaskStatus.WAITING
 
 
-def test_cleanup_sessions(engine, caplog):
+@pytest.fixture
+def sessions(engine):
     now = utcnow()
     with SessionLocal() as session:
         user = User(name="Ada", email="ada@example.com", password="hash")
@@ -228,22 +229,42 @@ def test_cleanup_sessions(engine, caplog):
         )
         session.commit()
 
+
+def session_hashes(model):
+    with SessionLocal() as session:
+        return sorted(session.scalars(select(model.hash)))
+
+
+def test_cleanup_sessions(sessions, caplog):
     with caplog.at_level("INFO", logger="dbased.tasks.sessions"):
         cleanup_sessions()
         cleanup_sessions()
 
-    with SessionLocal() as session:
-        assert session.scalars(select(UserSession.hash)).all() == ["u-valid"]
-        assert session.scalars(select(AdminSession.hash)).all() == ["a-valid"]
+    assert session_hashes(UserSession) == ["u-valid"]
+    assert session_hashes(AdminSession) == ["a-expired", "a-inactive", "a-valid"]
     assert caplog.messages == [
-        "Deleted 2 user session(s) and 2 admin session(s) that were expired or inactive.",
-        "No expired or inactive sessions to delete.",
+        "Deleted 2 user session(s) that were expired or inactive.",
+        "No expired or inactive user sessions to delete.",
+    ]
+
+
+def test_cleanup_admin_sessions(sessions, caplog):
+    with caplog.at_level("INFO", logger="dbased.tasks.sessions"):
+        cleanup_admin_sessions()
+        cleanup_admin_sessions()
+
+    assert session_hashes(AdminSession) == ["a-valid"]
+    assert session_hashes(UserSession) == ["u-expired", "u-inactive", "u-valid"]
+    assert caplog.messages == [
+        "Deleted 2 admin session(s) that were expired or inactive.",
+        "No expired or inactive admin sessions to delete.",
     ]
 
 
 def test_lifespan_syncs_internal_tasks(tmp_path, monkeypatch):
     monkeypatch.setattr(app.state, "data_dir", tmp_path, raising=False)
     with TestClient(app):
-        row = get_row("cleanup_sessions")
-    assert row.cron == "0 * * * *"
-    assert row.next_execution > utcnow()
+        rows = [get_row("cleanup_sessions"), get_row("cleanup_admin_sessions")]
+    for row in rows:
+        assert row.cron == "0 * * * *"
+        assert row.next_execution > utcnow()

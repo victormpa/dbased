@@ -129,6 +129,29 @@ def test_get_current_admin_rejects_unusable_session(client, admin_client, change
     assert admin_client.get("/whoami", headers=bearer(token)).status_code == 401
 
 
+def test_list_tasks(client):
+    add_admin()
+    token = login(client).json()["access_token"]
+
+    response = client.get("/_/tasks", headers=bearer(token))
+
+    assert response.status_code == 200
+    tasks = response.json()
+    assert [t["name"] for t in tasks] == ["cleanup_admin_sessions", "cleanup_sessions"]
+    assert tasks[0].keys() == {"id", "name", "cron", "status", "last_execution", "next_execution"}
+    assert tasks[0]["cron"] == "0 * * * *"
+    assert tasks[0]["status"] == "new"
+    assert tasks[0]["last_execution"] is None
+
+
+def test_list_tasks_requires_admin(client):
+    client.post("/users", json={"name": "Ada", "email": "ada@example.com", "password": PASSWORD})
+    user_token = client.post("/auth", json={"email": "ada@example.com", "password": PASSWORD}).json()["access_token"]
+
+    assert client.get("/_/tasks").status_code == 401
+    assert client.get("/_/tasks", headers=bearer(user_token)).status_code == 401
+
+
 def test_console_disabled(monkeypatch):
     monkeypatch.setattr(config, "CONSOLE_ENABLED", False)
     disabled = FastAPI()
