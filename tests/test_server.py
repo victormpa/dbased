@@ -45,7 +45,11 @@ def test_serve_command(monkeypatch, tmp_path):
     )
 
     assert result.exit_code == 0
-    assert calls == [((app,), {"host": "0.0.0.0", "port": 9000})]
+    [(args, kwargs)] = calls
+    assert args == (app,)
+    assert kwargs["host"] == "0.0.0.0"
+    assert kwargs["port"] == 9000
+    assert kwargs["log_config"]["loggers"]["dbased"]["handlers"] == ["default"]
     assert app.state.data_dir == (tmp_path / "db").resolve()
 
 

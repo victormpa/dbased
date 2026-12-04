@@ -11,7 +11,7 @@ config = context.config
 
 # Only set up logging when run from the alembic CLI; the server keeps uvicorn's logging.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
@@ -35,7 +35,13 @@ def run_migrations_offline() -> None:
 
 
 def run_with_connection(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata, render_as_batch=True)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        render_as_batch=True,
+        # dbased.db.migrate() passes a callback to log each applied revision.
+        on_version_apply=config.attributes.get("on_version_apply"),
+    )
 
     with context.begin_transaction():
         context.run_migrations()

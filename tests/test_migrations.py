@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import pytest
@@ -79,3 +80,23 @@ def test_offline_sql(tmp_path, monkeypatch, capsys):
     command.upgrade(Config(str(ROOT / "alembic.ini")), "head", sql=True)
 
     assert "CREATE TABLE users" in capsys.readouterr().out
+
+
+def dbased_messages(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == "dbased.db"]
+
+
+def test_migrate_logs_progress(engine, caplog):
+    head = ScriptDirectory(str(MIGRATIONS_DIR)).get_current_head()
+
+    with caplog.at_level(logging.INFO, logger="dbased.db"):
+        migrate(engine)
+    messages = dbased_messages(caplog)
+    assert messages[0].startswith("Running database migrations on ")
+    assert any(m.startswith("Applied migration ") for m in messages)
+    assert messages[-1] == f"Database migrations complete, now at revision {head}."
+
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="dbased.db"):
+        migrate(engine)
+    assert dbased_messages(caplog)[-1] == f"Database is up to date at revision {head}."

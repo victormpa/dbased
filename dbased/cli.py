@@ -1,3 +1,4 @@
+import copy
 from pathlib import Path
 
 import click
@@ -28,8 +29,13 @@ def init():
 def serve(host, port, data_directory):
     """Start the HTTP server."""
     import uvicorn
+    from uvicorn.config import LOGGING_CONFIG
 
     from dbased.server import app
 
+    # Route dbased's own loggers through uvicorn's formatter so they match its "INFO:     ..." style.
+    log_config = copy.deepcopy(LOGGING_CONFIG)
+    log_config["loggers"]["dbased"] = {"handlers": ["default"], "level": "INFO", "propagate": False}
+
     app.state.data_dir = data_directory.resolve()
-    uvicorn.run(app, host=host, port=port)
+    uvicorn.run(app, host=host, port=port, log_config=log_config)
