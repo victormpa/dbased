@@ -14,8 +14,8 @@ class Config:
 You can also set it for a single run with the `serve` command:
 
 ```sh
-poetry run dbased serve --no-console   # CONSOLE_ENABLED = False
-poetry run dbased serve --console      # CONSOLE_ENABLED = True
+dbased serve --no-console   # CONSOLE_ENABLED = False
+dbased serve --console      # CONSOLE_ENABLED = True
 ```
 
 Without either flag, the value in `Config` is used.
@@ -27,7 +27,7 @@ When it is `False`, the console router is not mounted and every `/_` path return
 There is no sign-up endpoint for admins. Create them from the command line:
 
 ```sh
-poetry run dbased admin create --name "Root" --email root@example.com
+dbased admin create --name "Root" --email root@example.com
 ```
 
 | Option             | Description                                                     |
