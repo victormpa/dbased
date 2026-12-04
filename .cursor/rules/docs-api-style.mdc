@@ -1,19 +1,55 @@
 ---
-description: How API reference pages show endpoint responses
+description: How API reference pages show endpoint requests and responses
 globs: docs/api/**/*.md
 alwaysApply: false
 ---
 
 # API reference style
 
-Show every response an endpoint can return — success and errors — as one content tab set. The tab label is the status code alone (`201`, `409`, `422`). Syntax is in [Content tabs](docs-content-tabs.mdc).
+Document each endpoint in this order. Syntax for the tab sets is in [Content tabs](docs-content-tabs.mdc).
 
-Put the request body in a plain code block, then open the tab set. One tab per status code. A JSON body goes in a `json` block; a code with no fixed body is a short sentence. A note that applies to one code stays inside that tab, after the body.
+1. **Request body.** A plain code block, when the endpoint has one. JSON goes in a `json` block.
+2. **Snippet tabs.** A content tab set with snippets that perform the request. The tabs are `curl`, `wget`, and `python`, in that order. Each tab holds only that snippet, including the headers the endpoint requires.
+3. **Response tabs.** A content tab set with every response the endpoint can return, success and errors. The tab label is the status code alone (`201`, `409`, `422`). One tab per status code. A JSON body goes in a `json` block; a code with no fixed body is a short sentence. A note that applies to one code stays inside that tab, after the body.
 
-```markdown
+Separate the snippet tabs and the response tabs with `<!-- -->` so MkDocs does not merge them into one set.
+
+````markdown
 ```json
 { "name": "posts", "type": "records" }
 ```
+
+=== "curl"
+
+    ```sh
+    curl -X POST localhost:8000/_/collections \
+      -H 'content-type: application/json' \
+      -H 'authorization: Bearer <access_token>' \
+      -d '{"name": "posts", "type": "records"}'
+    ```
+
+=== "wget"
+
+    ```sh
+    wget -qO- --method=POST localhost:8000/_/collections \
+      --header='content-type: application/json' \
+      --header='authorization: Bearer <access_token>' \
+      --body-data='{"name": "posts", "type": "records"}'
+    ```
+
+=== "python"
+
+    ```python
+    import httpx
+
+    httpx.post(
+        "http://localhost:8000/_/collections",
+        headers={"authorization": "Bearer <access_token>"},
+        json={"name": "posts", "type": "records"},
+    )
+    ```
+
+<!-- -->
 
 === "201"
 
@@ -34,7 +70,6 @@ Put the request body in a plain code block, then open the tab set. One tab per s
 === "422"
 
     Invalid or reserved name, invalid type, or duplicate field names.
-```
+````
 
-- Use the same status-code labels on every page so `content.tabs.link` keeps the selection.
-- Give each endpoint its own tab set. A later endpoint that shares some codes still lists the codes it returns.
+- Give each endpoint its own request tabs and its own response tabs. A later endpoint that shares some codes still lists the codes it returns.

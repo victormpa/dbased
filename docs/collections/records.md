@@ -20,50 +20,7 @@ A record has the system values `id` (a short UUID), `created_at` and `updated_at
 
 Invalid values, unknown keys and system columns (`id`, `created_at`, `updated_at`) in a request body return `422` in FastAPI's usual format, with each error's `loc` set to `["body", "<field>"]`.
 
-### `GET /records/{collection}`
-
-Lists every record in the collection, oldest first.
-
-### `OPTIONS /records/{collection}`
-
-Returns the collection's schema, the same body as [`GET /_/collections/{collection_id}`](../api/collections.md#get-_collectionscollection_id).
-
-### `POST /records/{collection}`
-
-Creates a record. Fields left out of the body are `null`.
-
-```json
-{ "title": "Hello", "status": "draft", "published_on": "2026-12-04" }
-```
-
-Response `201`:
-
-```json
-{
-  "id": "Wq3nFz8hKpR2sLmXvT5dYb",
-  "created_at": "2026-12-04T12:00:00.000000+00:00",
-  "updated_at": "2026-12-04T12:00:00.000000+00:00",
-  "title": "Hello",
-  "status": "draft",
-  "published_on": "2026-12-04"
-}
-```
-
-### `GET /records/{collection}/{id}`
-
-Returns one record, or `404` `{"detail": "record not found"}`.
-
-### `PUT /records/{collection}/{id}`
-
-Replaces every field value of the record: fields left out of the body become `null`. Updates `updated_at` and returns the record, or `404`.
-
-### `PATCH /records/{collection}/{id}`
-
-Not implemented yet; returns `501`.
-
-### `DELETE /records/{collection}/{id}`
-
-Deletes the record. Returns `204`, or `404` if it doesn't exist.
+The endpoints are described in [Records](../api/records.md).
 
 ## Documents
 

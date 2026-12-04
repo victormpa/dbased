@@ -35,7 +35,6 @@ A tab starts with `=== "Label"`. Indent every line of its body by 4 spaces. Cons
     ```
 ```
 
-- Reuse the same labels across pages so a click can select every matching tab. That linking needs `content.tabs.link` under `theme.features`.
 - A tab that holds a single code block renders flush. Any other content in the tab gets horizontal padding.
 - Nest tabs inside an admonition, blockquote, or another tab by indenting the `===` lines with the parent. SuperFences is what allows that nesting.
 - Each tab gets an anchor on its own. Link to a tab with that anchor.

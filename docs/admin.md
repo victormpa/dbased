@@ -1,6 +1,6 @@
 # Admin
 
-Admins manage the server: they create and change [collections](api/collections.md) and see the scheduled tasks. Admin endpoints live under the `/_` path prefix. Admins are stored separately from regular users, and neither kind of account can use the other's tokens. See [Authentication](api/auth.md) for logging in.
+Admins manage the server: they create and change [collections](api/collections.md) and see the scheduled tasks. Admin endpoints live under the `/_` path prefix. Admins are stored separately from regular users, and neither kind of account can use the other's tokens. See [Admin Authentication](api/auth.md#admin-authentication) for logging in.
 
 ## Enabling and disabling
 
@@ -48,63 +48,6 @@ Created admin CnJiW7RWjLc9sMDtP5efqJ (root@example.com)
 It exits with an error if the email is already registered (exit code `1`) or the input is invalid (exit code `2`).
 
 Point `--data-directory` at the same directory you pass to `dbased serve`, or the admin will be created in a different database.
-
-
-## Authentication
-
-Admin endpoints (everything under `/_`) require an admin bearer token. Get one by logging in with an admin's email and password. Admins are created from the command line; see [Admin](../admin.md#creating-an-admin).
-
-### `POST /_/auth`
-
-Logs in an admin and returns a bearer token.
-
-Request:
-
-```json
-{ "email": "root@example.com", "password": "correct horse battery" }
-```
-
-The email is case-insensitive.
-
-Response `200`:
-
-```json
-{
-  "access_token": "rxFO4P6DSaVtz7ggn2pCYZZMYAmQD2IPpx3L2PDXpxU",
-  "token_type": "bearer",
-  "expires_at": "2027-01-03T02:00:46.426490Z"
-}
-```
-
-Errors:
-
-- `401` `{"detail": "invalid email or password"}` — unknown email or wrong password. Regular user credentials are rejected here too.
-- `422` — malformed body (e.g. an invalid email).
-
-Example:
-
-```sh
-curl -X POST localhost:8000/_/auth \
-  -H 'content-type: application/json' \
-  -d '{"email": "root@example.com", "password": "correct horse battery"}'
-```
-
-### Tokens
-
-Admin tokens work like user tokens but are kept apart from them:
-
-- They are valid for 30 days (`SESSION_TTL` in `dbased/config.py`).
-- Only a SHA-256 hash of the token is stored, in the `admin_sessions` table. A session can be revoked by setting its `active` column to false.
-- An admin token is rejected by user endpoints such as `/me`, and a user token is rejected by admin endpoints.
-
-Send the token in the `Authorization` header:
-
-```
-Authorization: Bearer <access_token>
-```
-
-Requests to an admin endpoint without a valid token get `401` with `WWW-Authenticate: Bearer`. This includes missing tokens, unknown, expired or inactive sessions, and user tokens.
-
 
 ## Protecting new admin routes
 

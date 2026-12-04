@@ -1,0 +1,30 @@
+/* Frame each content-tab set so the labels and body read as one block. */
+.md-typeset .tabbed-set {
+  border: 1px solid #e0e0e0;
+  border-radius: 0.2rem;
+  overflow: hidden;
+}
+
+.md-typeset .tabbed-labels {
+  box-shadow: none;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+/* Inset prose only. Code blocks stay flush with the frame. */
+.md-typeset .tabbed-block > p {
+  padding-inline: 16px;
+}
+
+/* On narrow viewports Material pulls the label row outside the content
+   width. Keep it inside the frame. */
+@media screen and (max-width: 44.984375em) {
+  .md-content__inner > .tabbed-set .tabbed-labels {
+    max-width: 100%;
+    margin-inline: 0;
+  }
+
+  .md-content__inner > .tabbed-set .tabbed-labels ~ .tabbed-control--prev,
+  .md-content__inner > .tabbed-set .tabbed-labels ~ .tabbed-control--next {
+    margin-inline: 0;
+  }
+}

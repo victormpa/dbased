@@ -11,9 +11,14 @@ theme:
     - search.suggest
     - content.code.copy    # copy button on code blocks
 
+extra_css:
+  - stylesheets/extra.css
+
 markdown_extensions:
   - pymdownx.highlight      # syntax-highlighted code blocks
   - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
   - admonition
   - toc:
       permalink: true
@@ -28,4 +33,5 @@ nav:
   - API:
     - Authentication: api/auth.md
     - Collections: api/collections.md
+    - Records: api/records.md
 
